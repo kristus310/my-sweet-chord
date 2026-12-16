@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(127, 103, 190)"/><stop offset="1" stop-color="rgb(56, 30, 114)"/></linearGradient></defs>
+<rect width="1024" height="1024" rx="225" fill="url(#g)"/>
+<g stroke="#fff" stroke-width="16" fill="none" stroke-linecap="square">
+<line x1="256.0" y1="307.2" x2="256.0" y2="819.2"/>
+<line x1="358.4" y1="307.2" x2="358.4" y2="819.2"/>
+<line x1="460.8" y1="307.2" x2="460.8" y2="819.2"/>
+<line x1="563.2" y1="307.2" x2="563.2" y2="819.2"/>
+<line x1="665.6" y1="307.2" x2="665.6" y2="819.2"/>
+<line x1="768.0" y1="307.2" x2="768.0" y2="819.2"/>
+<line x1="256.0" y1="435.2" x2="768.0" y2="435.2"/>
+<line x1="256.0" y1="563.2" x2="768.0" y2="563.2"/>
+<line x1="256.0" y1="691.2" x2="768.0" y2="691.2"/>
+<line x1="256.0" y1="819.2" x2="768.0" y2="819.2"/>
+<line x1="256.0" y1="307.2" x2="768.0" y2="307.2" stroke-width="52"/>
+<line x1="256.0" y1="227.8" x2="256.0" y2="227.8" stroke="none"/>
+<path d="M235.5 207.3 L276.5 248.3 M276.5 207.3 L235.5 248.3"/>
+<circle cx="563.2" cy="227.8" r="22.5"/>
+<circle cx="768.0" cy="227.8" r="22.5"/>
+</g>
+<circle cx="358.4" cy="627.2" r="41.0" fill="rgb(255, 200, 87)"/>
+<circle cx="460.8" cy="499.2" r="41.0" fill="rgb(255, 200, 87)"/>
+<circle cx="665.6" cy="371.2" r="41.0" fill="rgb(255, 200, 87)"/>
+</svg>
