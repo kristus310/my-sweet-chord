@@ -265,6 +265,81 @@ class _SongScreenState extends State<SongScreen> {
     _changed();
   }
 
+  /// Type or paste a chord progression ("Am F C G") and add it to a section.
+  /// Shows what was read, so you can see exactly what is on the clipboard.
+  Future<void> _chordsFromText(SongSection sec) async {
+    final data = await Clipboard.getData('text/plain');
+    final ctrl = TextEditingController(text: (data?.text ?? '').trim());
+    final key = _song.keyFor(sec);
+    final added = await showDialog<List<SongChord>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
+        final cs = Theme.of(ctx).colorScheme;
+        final r = parseChordList(ctrl.text);
+        return AlertDialog(
+          title: Text('Add chords to ${sec.name}'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Type chords separated by spaces, or paste them. Example: Am F C G',
+                    style: Theme.of(ctx).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: ctrl,
+                  minLines: 2,
+                  maxLines: 5,
+                  onChanged: (_) => setD(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Am F C G',
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.content_paste),
+                      tooltip: 'Paste from the clipboard',
+                      onPressed: () async {
+                        final d = await Clipboard.getData('text/plain');
+                        final t = d?.text?.trim() ?? '';
+                        if (t.isEmpty) return;
+                        final cur = ctrl.text.trim();
+                        ctrl.text = cur.isEmpty ? t : '$cur $t';
+                        setD(() {});
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (r.chords.isEmpty && r.unrecognised.isEmpty)
+                  Text('Nothing to add yet.', style: TextStyle(color: cs.onSurfaceVariant))
+                else
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final c in r.chords)
+                      Chip(label: Text(SongChord(c.root, c.quality.symbol, 1).nameIn(key))),
+                  ]),
+                if (r.unrecognised.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('Not recognised: ${r.unrecognised.join('  ')}', style: TextStyle(color: cs.error)),
+                ],
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: r.chords.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, [for (final c in r.chords) SongChord(c.root, c.quality.symbol, _song.beatsPerBar)]),
+              child: Text('Add ${r.chords.length} chord${r.chords.length == 1 ? '' : 's'}'),
+            ),
+          ],
+        );
+      }),
+    );
+    ctrl.dispose();
+    if (added != null && added.isNotEmpty) {
+      sec.chords.addAll(added);
+      _changed();
+    }
+  }
+
   // ---- sections ----------------------------------------------------------
 
   void _addSection(String name) {
@@ -315,20 +390,7 @@ class _SongScreenState extends State<SongScreen> {
           _changed();
         }
       case 'paste_text':
-        {
-          final data = await Clipboard.getData('text/plain');
-          final r = parseChordList(data?.text ?? '');
-          if (r.chords.isEmpty) {
-            _snack('No chords found on the clipboard');
-          } else {
-            for (final c in r.chords) {
-              sec.chords.add(SongChord(c.root, c.quality.symbol, _song.beatsPerBar));
-            }
-            _changed();
-            final bad = r.unrecognised.isEmpty ? '' : ' (not recognised: ${r.unrecognised.take(3).join(' ')})';
-            _snack('Pasted ${r.chords.length} chord${r.chords.length == 1 ? '' : 's'}$bad');
-          }
-        }
+        await _chordsFromText(sec);
       case 'clear':
         sec.chords.clear();
         _changed();
@@ -869,8 +931,8 @@ class _SongScreenState extends State<SongScreen> {
                 PopupMenuItem(value: 'transpose', child: Text('Transpose section...')),
                 PopupMenuDivider(),
                 PopupMenuItem(value: 'copy', child: Text('Copy chords')),
-                PopupMenuItem(value: 'paste', child: Text('Paste chords at end')),
-                PopupMenuItem(value: 'paste_text', child: Text('Paste chords from text')),
+                PopupMenuItem(value: 'paste', child: Text('Paste copied chords at end')),
+                PopupMenuItem(value: 'paste_text', child: Text('Add chords from text...')),
                 PopupMenuItem(value: 'clear', child: Text('Clear chords')),
                 PopupMenuDivider(),
                 PopupMenuItem(value: 'duplicate', child: Text('Duplicate section')),
