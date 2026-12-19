@@ -98,6 +98,9 @@ const Map<String, List<String>> _info = {
   'dimMaj7': ['"dimMaj7" is a diminished triad plus a major seventh.', 'Very tense and rare. A passing colour.'],
   '6sus4': ['"6sus4" is a sus4 chord plus the major sixth.', 'Soft and open: a gentle suspended sound.'],
   'm7b9': ['"m7b9" is a minor seventh chord plus a flat 9th (b9).', 'Dark and phrygian: a Spanish or flamenco colour.'],
+  '(b5)': ['"(b5)" is a major triad with a lowered fifth (b5).', 'Tense and a little strange: a major chord leaning sideways. Rare, but it is a real chord.'],
+  'add#11': ['"add#11" is a major triad plus a sharp 11th (#11), with no seventh and no 9th.', 'Bright, floating and lydian-flavoured.'],
+  'sus2#5': ['"sus2#5" is a sus2 chord with a raised fifth (#5, the same note as b6). It is also written sus2b6 or aug(sus2).', 'Open but unsettled.'],
   'mb6': ['"mb6" is a minor triad plus a lowered sixth (b6, the same note as #5).', 'Brooding and unresolved. Common as a passing chord.'],
 };
 

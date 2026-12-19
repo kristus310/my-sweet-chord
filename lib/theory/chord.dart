@@ -71,6 +71,9 @@ const List<ChordQuality> chordQualities = [
   ChordQuality('6sus4', '6 sus4', [0, 5, 7, 9], 5),
   ChordQuality('m7b9', 'minor 7th b9', [0, 1, 3, 7, 10], 6),
   ChordQuality('mb6', 'minor b6', [0, 3, 7, 8], 5),
+  ChordQuality('(b5)', 'major b5', [0, 4, 6], 3),
+  ChordQuality('add#11', 'add #11', [0, 4, 6, 7], 5),
+  ChordQuality('sus2#5', 'suspended 2nd #5', [0, 2, 8], 4),
 ];
 
 ChordQuality? qualityBySymbol(String symbol) {
@@ -135,6 +138,7 @@ class ChordMatch {
   final ChordQuality quality;
   final bool omitsFifth;
   final bool omitsRoot;
+  final bool omitsThird;
   final double score;
   final Set<int> pitchClasses;
 
@@ -146,6 +150,7 @@ class ChordMatch {
     required this.score,
     required this.pitchClasses,
     this.omitsRoot = false,
+    this.omitsThird = false,
   });
 
   late final String rootName = tonicName(root, minor: quality.isMinorish);
@@ -156,11 +161,13 @@ class ChordMatch {
   List<ChordTone> _buildTones() {
     final rel = pitchClasses.map((p) => pc(p - root)).toList()..sort();
     final relSet = rel.toSet();
+    // with a note left out, name the others as the full chord would
+    final ctx = (omitsFifth || omitsThird) ? {...relSet, ...quality.intervalSet} : relSet;
     final rootLetter = letterIndex(rootName);
     return [
       for (final r in rel)
         () {
-          final label = degreeLabel(r, relSet);
+          final label = degreeLabel(r, ctx);
           final n = int.parse(label.replaceAll(RegExp(r'[^0-9]'), ''));
           return ChordTone(pc(root + r), spell(pc(root + r), rootLetter + (n - 1) % 7), label);
         }()
@@ -171,7 +178,7 @@ class ChordMatch {
     final slash = bass != root
         ? '/${tones.firstWhere((t) => t.pc == bass, orElse: () => ChordTone(bass, rootName.contains('b') ? flatName(bass) : sharpName(bass), '')).note}'
         : '';
-    return '$rootName${quality.symbol}${omitsFifth ? '(no5)' : ''}${omitsRoot ? '(no root)' : ''}$slash';
+    return '$rootName${quality.symbol}${omitsThird && omitsFifth ? '(no3,no5)' : omitsThird ? '(no3)' : omitsFifth ? '(no5)' : ''}${omitsRoot ? '(no root)' : ''}$slash';
   }
 }
 
@@ -185,14 +192,26 @@ List<ChordMatch> identifyChord(Set<int> pitchClasses, {int? bass}) {
     final rel = pitchClasses.map((p) => pc(p - root)).toSet();
     for (final q in chordQualities) {
       final qs = q.intervalSet;
-      final exact = rel.length == qs.length && rel.containsAll(qs);
-      var omit5 = false;
-      if (!exact && q.intervals.length >= 4 && qs.contains(7)) {
+      bool same(Set<int> a) => rel.length == a.length && rel.containsAll(a);
+      final exact = same(qs);
+      var omit5 = false, omit3 = false;
+      if (!exact && q.intervals.length >= 4) {
         final qs5 = qs.difference({7});
-        omit5 = rel.length == qs5.length && rel.containsAll(qs5);
+        if (qs.contains(7) && same(qs5)) {
+          omit5 = true;
+        } else if (qs.contains(4) && rel.length >= 3) {
+          // shell voicings without the 3rd (and maybe the 5th), e.g. B F A = B7b5(no3)
+          final qs3 = qs.difference({4});
+          if (same(qs3)) {
+            omit3 = true;
+          } else if (qs.contains(7) && same(qs3.difference({7}))) {
+            omit3 = true;
+            omit5 = true;
+          }
+        }
       }
-      if (!exact && !omit5) continue;
-      var score = exact ? 100.0 : 70.0;
+      if (!exact && !omit5 && !omit3) continue;
+      var score = exact ? 100.0 : (omit3 ? 55.0 : 70.0);
       if (bass == null || bass == root) score += 30;
       score -= q.penalty * 2;
       results.add(ChordMatch(
@@ -200,6 +219,7 @@ List<ChordMatch> identifyChord(Set<int> pitchClasses, {int? bass}) {
         bass: bass ?? root,
         quality: q,
         omitsFifth: omit5,
+        omitsThird: omit3,
         score: score,
         pitchClasses: pitchClasses,
       ));
@@ -281,7 +301,8 @@ class ChordInput {
     final rootStr = m.group(1)!;
     final root = parseNote(rootStr[0].toUpperCase() + rootStr.substring(1));
     if (root == null) return null;
-    final rest = m.group(2)!;
+    var rest = m.group(2)!.replaceAll(RegExp(r'(omit|no)[35]$'), '');
+    if (rest.startsWith('Maj')) rest = 'maj${rest.substring(3)}';
     final q = qualityBySymbol(_aliases[rest] ?? rest);
     return q == null ? null : ChordInput(root, q);
   }

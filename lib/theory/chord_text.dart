@@ -5,7 +5,7 @@ import 'note.dart';
 /// "(no root)" notes are dropped, and double-sharp/flat bass notes are
 /// simplified ("Cdim7/Bbb" becomes "Cdim7/A").
 String plainChordName(String name) {
-  var s = name.replaceAll('(no5)', '').replaceAll('(no root)', '');
+  var s = name.replaceAll(RegExp(r'\(no[^)]*\)'), '');
   final m = RegExp(r'/([A-Ga-g][#b]*)$').firstMatch(s);
   if (m != null) {
     final bass = m.group(1)!;

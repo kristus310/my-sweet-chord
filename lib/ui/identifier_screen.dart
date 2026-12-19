@@ -22,6 +22,7 @@ class _IdentifierScreenState extends State<IdentifierScreen> {
   int _capo = 0;
   int _fretCount = 12;
   final List<String> _basket = [];
+  bool _simple = false;
   final List<int?> _frets = List<int?>.filled(6, null);
 
   Fingering get _fingering => Fingering(tuning: _tuning, capo: _capo, frets: _frets);
@@ -74,7 +75,8 @@ class _IdentifierScreenState extends State<IdentifierScreen> {
     final cs = Theme.of(context).colorScheme;
     final fingering = _fingering;
     final notes = fingering.midiNotes;
-    final matches = fingering.identify();
+    final all = identifyChord(fingering.pitchClasses, bass: _simple ? null : fingering.bassPc);
+    final matches = _simple ? all.where((m) => !m.omitsRoot).toList() : all;
     final shape = analyzeShape(_frets);
 
     return Scaffold(
@@ -117,6 +119,11 @@ class _IdentifierScreenState extends State<IdentifierScreen> {
                   onChanged: (n) => setState(() => _fretCount = n!),
                 ),
               ]),
+              FilterChip(
+                label: const Text('Show inversions / slash chords'),
+                selected: !_simple,
+                onSelected: (v) => setState(() => _simple = !v),
+              ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.clear),
                 label: const Text('Clear'),
